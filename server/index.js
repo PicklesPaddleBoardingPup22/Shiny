@@ -685,11 +685,15 @@ app.get('/api/dashboard', async (req, res) => {
     const activeExperiments = experiments.filter(e => e.status === 'active');
     const completedExperiments = experiments.filter(e => e.status === 'completed');
 
-    const successfulExperiments = completedExperiments.filter(
-      e => e.successScore && parseFloat(e.successScore) >= 80
+    // Calculate average success score of all completed experiments
+    const experimentsWithScores = completedExperiments.filter(
+      e => e.successScore !== null && e.successScore !== undefined
     );
-    const successRate = completedExperiments.length > 0
-      ? Math.round((successfulExperiments.length / completedExperiments.length) * 100)
+    const successRate = experimentsWithScores.length > 0
+      ? Math.round(
+          experimentsWithScores.reduce((sum, e) => sum + parseFloat(e.successScore), 0) /
+          experimentsWithScores.length
+        )
       : 0;
 
     const recentCompleted = await prisma.experiment.findMany({
