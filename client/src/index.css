@@ -1,36 +1,262 @@
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@import "tailwindcss";
+
+/* Lab theme custom styles */
+@theme {
+  --color-lab-primary: #6366f1;
+  --color-lab-secondary: #8b5cf6;
+  --color-lab-accent: #10b981;
+  --color-lab-warning: #f59e0b;
+  --color-lab-danger: #ef4444;
+  --color-lab-dark: #1e1b4b;
+  --color-lab-light: #f5f3ff;
+  --font-family-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
 }
 
-body {
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Apply Nunito font globally */
+html, body {
+  font-family: 'Nunito', ui-sans-serif, system-ui, sans-serif;
 }
 
-.app {
-  background: white;
-  padding: 3rem;
-  border-radius: 1rem;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-  text-align: center;
+/* Custom scrollbar for lab aesthetic */
+::-webkit-scrollbar {
+  width: 8px;
 }
 
-h1 {
-  font-size: 3rem;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+::-webkit-scrollbar-track {
+  background: #f5f3ff;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #a5b4fc;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #818cf8;
+}
+
+/* Animation keyframes */
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.3s ease-out;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out;
+}
+
+/* Gradient shimmer for skeleton loading */
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #e5e7eb 25%, #f3f4f6 50%, #e5e7eb 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+/* Markdown report styling */
+.report-content {
+  color: #374151;
+  line-height: 1.7;
+}
+
+.report-content h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #111827;
+  border-bottom: 2px solid #e5e7eb;
+  padding-bottom: 0.5rem;
+  margin-top: 1.5rem;
   margin-bottom: 1rem;
 }
 
-p {
-  color: #666;
-  font-size: 1.2rem;
+.report-content h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin-top: 1.5rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.report-content h3 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: #374151;
+  margin-top: 1.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.report-content h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: #4b5563;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.report-content p {
+  margin-bottom: 1rem;
+}
+
+.report-content ul, .report-content ol {
+  margin-bottom: 1rem;
+  padding-left: 1.5rem;
+}
+
+.report-content li {
+  margin-bottom: 0.375rem;
+}
+
+.report-content ul {
+  list-style-type: disc;
+}
+
+.report-content ol {
+  list-style-type: decimal;
+}
+
+.report-content ul ul {
+  list-style-type: circle;
+  margin-top: 0.25rem;
+  margin-bottom: 0.25rem;
+}
+
+.report-content strong {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.report-content em {
+  font-style: italic;
+}
+
+.report-content code {
+  background-color: #f3f4f6;
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.875rem;
+  font-family: ui-monospace, monospace;
+}
+
+.report-content pre {
+  background-color: #1f2937;
+  color: #e5e7eb;
+  padding: 1rem;
+  border-radius: 0.5rem;
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.report-content pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.report-content blockquote {
+  border-left: 4px solid #3b82f6;
+  padding-left: 1rem;
+  margin-left: 0;
+  margin-bottom: 1rem;
+  color: #6b7280;
+  font-style: italic;
+}
+
+.report-content hr {
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 1.5rem 0;
+}
+
+.report-content table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+}
+
+.report-content th, .report-content td {
+  border: 1px solid #e5e7eb;
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.report-content th {
+  background-color: #f9fafb;
+  font-weight: 600;
+}
+
+.report-content a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.report-content a:hover {
+  color: #1d4ed8;
+}
+
+/* Print styles for report export */
+@media print {
+  /* Hide navigation and non-essential elements */
+  nav, header, .no-print, button, .fixed {
+    display: none !important;
+  }
+
+  /* Ensure proper page breaks */
+  section {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Force background colors to print */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  /* Ensure gradients show */
+  .bg-gradient-to-r {
+    background: linear-gradient(to right, #2563eb, #ef4444) !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  /* Make the report full width */
+  body {
+    margin: 0;
+    padding: 0;
+  }
+
+  .max-w-4xl, .max-w-5xl {
+    max-width: none !important;
+  }
 }

@@ -1,0 +1,342 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enums
+enum ExperimentStatus {
+  draft
+  active
+  completed
+}
+
+enum TaskType {
+  agent
+  draft_for_review
+  human
+}
+
+enum TaskStatus {
+  pending
+  in_progress
+  pending_review
+  completed
+}
+
+enum TaskOutputType {
+  research
+  draft
+  analysis
+  other
+}
+
+enum KPIPriority {
+  primary
+  secondary
+}
+
+enum EffortEstimate {
+  small
+  medium
+  large
+}
+
+enum ClaudeRating {
+  stink_bomb
+  bunsen_burner
+  chain_reaction
+  nuclear_fusion
+}
+
+enum BacklogStatus {
+  backlog
+  promoted
+  archived
+}
+
+enum OwnerRole {
+  lead
+  contributor
+}
+
+enum ChatRole {
+  user
+  assistant
+}
+
+enum AssistantMessageRole {
+  user
+  assistant
+  tool_call
+  tool_result
+}
+
+enum SignalUrgency {
+  high
+  medium
+  low
+}
+
+enum SignalStatus {
+  new
+  acknowledged
+  dismissed
+}
+
+enum ResurfaceStatus {
+  new
+  acknowledged
+  dismissed
+  converted
+}
+
+// Models
+model User {
+  id            String   @id @default(cuid())
+  name          String
+  scientistName String   @map("scientist_name")
+  profilePicUrl String?  @map("profile_pic_url")
+  email         String   @unique
+  skills        String[]
+  bio           String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  experiments              Experiment[]
+  tasks                    Task[]
+  backlogIdeas             BacklogIdea[]
+  ownedExperiments         ExperimentOwner[]
+  chatMessages             ExperimentChat[]
+  assistantConversations   AssistantConversation[]
+  acknowledgedSignals      ExperimentSignal[]
+
+  @@map("users")
+}
+
+model Experiment {
+  id                String           @id @default(cuid())
+  name              String
+  hypothesis        String
+  approach          String?
+  status            ExperimentStatus @default(draft)
+  startDate         DateTime         @map("start_date")
+  endDate           DateTime         @map("end_date")
+  budgetTime        String?          @map("budget_time")
+  budgetMoney       Decimal?         @map("budget_money") @db.Decimal(10, 2)
+  results           String?
+  keyLearnings      String?          @map("key_learnings")
+  highLearningValue Boolean          @default(false) @map("high_learning_value")
+  successScore      Decimal?         @map("success_score") @db.Decimal(5, 2)
+  claudeRating      ClaudeRating?    @map("claude_rating")
+  claudeRationale   String?          @map("claude_rationale")
+  suggestedExperts  String[]         @map("suggested_experts")
+  createdById       String           @map("created_by_id")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+
+  // Relations
+  createdBy         User             @relation(fields: [createdById], references: [id])
+  tasks             Task[]
+  kpis              KPI[]
+  owners            ExperimentOwner[]
+  promotedFromIdeas BacklogIdea[]
+  chatMessages      ExperimentChat[]
+  watchTopics       ExperimentWatchTopic[]
+  signals           ExperimentSignal[]
+  resurfaceSuggestions ExperimentResurfaceSuggestion[] @relation("ResurfaceSuggested")
+
+  @@map("experiments")
+}
+
+model Task {
+  id              String          @id @default(cuid())
+  experimentId    String          @map("experiment_id")
+  description     String
+  taskType        TaskType        @map("task_type")
+  ownerId         String?         @map("owner_id")
+  status          TaskStatus      @default(pending)
+  outputContent   String?         @map("output_content")
+  outputType      TaskOutputType? @map("output_type")
+  executedAt      DateTime?       @map("executed_at")
+  executionNotes  String?         @map("execution_notes")
+  createdAt       DateTime        @default(now()) @map("created_at")
+  updatedAt       DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  experiment   Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  owner        User?      @relation(fields: [ownerId], references: [id])
+
+  @@map("tasks")
+}
+
+model KPI {
+  id                 String      @id @default(cuid())
+  experimentId       String      @map("experiment_id")
+  name               String
+  targetValue        String      @map("target_value")
+  priority           KPIPriority
+  actualValue        String?     @map("actual_value")
+  achievedPercentage Decimal?    @map("achieved_percentage") @db.Decimal(5, 2)
+  createdAt          DateTime    @default(now()) @map("created_at")
+  updatedAt          DateTime    @updatedAt @map("updated_at")
+
+  // Relations
+  experiment         Experiment  @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+
+  @@map("kpis")
+}
+
+model BacklogIdea {
+  id                    String          @id @default(cuid())
+  name                  String
+  description           String?
+  suggestedById         String?         @map("suggested_by_id")
+  effortEstimate        EffortEstimate? @map("effort_estimate")
+  tags                  String[]
+  upvotes               Int             @default(0)
+  claudeQuickRating     ClaudeRating?   @map("claude_quick_rating")
+  status                BacklogStatus   @default(backlog)
+  promotedToExperimentId String?        @map("promoted_to_experiment_id")
+  createdAt             DateTime        @default(now()) @map("created_at")
+  updatedAt             DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  suggestedBy           User?           @relation(fields: [suggestedById], references: [id])
+  promotedToExperiment  Experiment?     @relation(fields: [promotedToExperimentId], references: [id])
+
+  @@map("backlog_ideas")
+}
+
+model ExperimentOwner {
+  id           String     @id @default(cuid())
+  experimentId String     @map("experiment_id")
+  userId       String     @map("user_id")
+  role         OwnerRole  @default(contributor)
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  // Relations
+  experiment   Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  user         User       @relation(fields: [userId], references: [id])
+
+  @@unique([experimentId, userId])
+  @@map("experiment_owners")
+}
+
+model ExperimentChat {
+  id           String     @id @default(cuid())
+  experimentId String     @map("experiment_id")
+  userId       String?    @map("user_id")
+  role         ChatRole
+  content      String
+  createdAt    DateTime   @default(now()) @map("created_at")
+
+  // Relations
+  experiment   Experiment @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  user         User?      @relation(fields: [userId], references: [id])
+
+  @@map("experiment_chats")
+}
+
+model AssistantConversation {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  title     String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user     User                @relation(fields: [userId], references: [id])
+  messages AssistantMessage[]
+
+  @@map("assistant_conversations")
+}
+
+model AssistantMessage {
+  id             String               @id @default(cuid())
+  conversationId String               @map("conversation_id")
+  role           AssistantMessageRole
+  content        String
+  createdAt      DateTime             @default(now()) @map("created_at")
+
+  // Relations
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@map("assistant_messages")
+}
+
+// Phase 10: External Signal Monitoring
+
+model ExperimentWatchTopic {
+  id           String   @id @default(cuid())
+  experimentId String   @map("experiment_id")
+  topic        String
+  keywords     String[]
+  reasoning    String?
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  experiment   Experiment         @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  signals      ExperimentSignal[]
+
+  @@map("experiment_watch_topics")
+}
+
+model ExperimentSignal {
+  id               String       @id @default(cuid())
+  experimentId     String       @map("experiment_id")
+  watchTopicId     String?      @map("watch_topic_id")
+  signalSummary    String       @map("signal_summary")
+  impactAssessment String?      @map("impact_assessment")
+  urgency          SignalUrgency
+  sourceUrl        String?      @map("source_url")
+  status           SignalStatus @default(new)
+  detectedAt       DateTime     @default(now()) @map("detected_at")
+  acknowledgedById String?      @map("acknowledged_by_id")
+  acknowledgedAt   DateTime?    @map("acknowledged_at")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  // Relations
+  experiment         Experiment                     @relation(fields: [experimentId], references: [id], onDelete: Cascade)
+  watchTopic         ExperimentWatchTopic?          @relation(fields: [watchTopicId], references: [id], onDelete: SetNull)
+  acknowledgedBy     User?                          @relation(fields: [acknowledgedById], references: [id])
+  slackAlerts        SlackAlertLog[]
+  resurfaceSuggestions ExperimentResurfaceSuggestion[]
+
+  @@map("experiment_signals")
+}
+
+model ExperimentResurfaceSuggestion {
+  id                      String          @id @default(cuid())
+  triggeringSignalId      String          @map("triggering_signal_id")
+  suggestedExperimentId   String          @map("suggested_experiment_id")
+  reasoning               String?
+  status                  ResurfaceStatus @default(new)
+  convertedToExperimentId String?         @map("converted_to_experiment_id")
+  createdAt               DateTime        @default(now()) @map("created_at")
+  updatedAt               DateTime        @updatedAt @map("updated_at")
+
+  // Relations
+  triggeringSignal      ExperimentSignal @relation(fields: [triggeringSignalId], references: [id], onDelete: Cascade)
+  suggestedExperiment   Experiment       @relation("ResurfaceSuggested", fields: [suggestedExperimentId], references: [id], onDelete: Cascade)
+
+  @@map("experiment_resurface_suggestions")
+}
+
+model SlackAlertLog {
+  id       String   @id @default(cuid())
+  signalId String   @map("signal_id")
+  sentAt   DateTime @default(now()) @map("sent_at")
+
+  // Relations
+  signal   ExperimentSignal @relation(fields: [signalId], references: [id], onDelete: Cascade)
+
+  @@map("slack_alert_logs")
+}
