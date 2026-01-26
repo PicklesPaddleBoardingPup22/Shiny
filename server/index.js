@@ -707,7 +707,7 @@ app.get('/api/dashboard', async (req, res) => {
 
     // All-time best experiments (top 3 by success score)
     const leaderboard = await prisma.experiment.findMany({
-      where: { status: 'completed', successScore: { not: null } },
+      where: { status: 'completed', successScore: { gte: 0 } },
       orderBy: { successScore: 'desc' },
       take: 3,
       include: { createdBy: true, owners: { include: { user: true }, orderBy: { role: 'asc' } } },
