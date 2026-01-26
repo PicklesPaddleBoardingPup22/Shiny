@@ -33,7 +33,7 @@ async function main() {
     },
     travis: {
       skills: ['full-stack', 'frontend', 'developer tools', 'testing'],
-      bio: 'Frontend craftsman dedicated to delightful developer experiences.',
+      bio: 'Full-stack craftsman who builds seamless experiences from server to screen.',
     },
   };
 
