@@ -4452,7 +4452,28 @@ app.post('/api/assistant/chat', async (req, res) => {
           const contributors = experiment.owners.filter(o => o.role === 'contributor');
           const contributorNames = contributors.map(c => c.user.name).join(', ');
           const tasksInfo = experiment.tasks.map(t => `- ${t.description} (${t.status}, type: ${t.taskType})`).join('\n');
-          const kpisInfo = experiment.kpis.map(k => `- ${k.name}: ${k.baselineValue || 'no baseline'} → target: ${k.targetValue}`).join('\n');
+
+          // Build detailed KPI info with primary/secondary distinction and results
+          const primaryKpis = experiment.kpis.filter(k => k.isPrimary);
+          const secondaryKpis = experiment.kpis.filter(k => !k.isPrimary);
+
+          const formatKpi = (k) => {
+            let info = `- ${k.name} (${k.isPrimary ? 'PRIMARY' : 'SECONDARY'}): baseline: ${k.baselineValue || 'none'} → target: ${k.targetValue}`;
+            if (k.actualValue !== null && k.actualValue !== undefined) {
+              info += ` → actual: ${k.actualValue}`;
+            }
+            if (k.achievedPercentage !== null && k.achievedPercentage !== undefined) {
+              info += ` (${parseFloat(k.achievedPercentage).toFixed(1)}% of target achieved)`;
+            }
+            return info;
+          };
+
+          const primaryKpisInfo = primaryKpis.length > 0
+            ? primaryKpis.map(formatKpi).join('\n')
+            : 'No primary KPIs defined';
+          const secondaryKpisInfo = secondaryKpis.length > 0
+            ? secondaryKpis.map(formatKpi).join('\n')
+            : 'No secondary KPIs defined';
 
           pageContextString = `
 ## Current Page Context
@@ -4463,20 +4484,30 @@ The user is currently viewing the experiment detail page for:
 - Lead: ${leadOwner?.user?.name || experiment.createdBy?.name || 'Unknown'}
 - Contributors: ${contributorNames || 'None'}
 - Hypothesis: ${experiment.hypothesis || 'Not set'}
+- Approach: ${experiment.approach || 'Not set'}
 - Start Date: ${experiment.startDate ? new Date(experiment.startDate).toLocaleDateString() : 'Not set'}
 - End Date: ${experiment.endDate ? new Date(experiment.endDate).toLocaleDateString() : 'Not set'}
 
 **Tasks:**
 ${tasksInfo || 'No tasks yet'}
 
-**KPIs:**
-${kpisInfo || 'No KPIs defined'}
+**Primary KPIs (used to calculate success score):**
+${primaryKpisInfo}
+
+**Secondary KPIs (tracked but not used in success score):**
+${secondaryKpisInfo}
+
+**How Success Score is Calculated:**
+The success score is the average of the "achieved percentage" values for PRIMARY KPIs only. Secondary KPIs are tracked for additional context but do not affect the success score.
 
 ${experiment.status === 'completed' ? `
 **Results:**
-- Success Score: ${experiment.successScore || 'Not scored'}
+- Success Score: ${experiment.successScore ? parseFloat(experiment.successScore).toFixed(1) + '%' : 'Not scored'} (average of primary KPI achievements)
 - Claude Rating: ${experiment.claudeRating || 'Not rated'}
-- Learnings: ${experiment.keyLearnings || 'None recorded'}
+- Rating Rationale: ${experiment.claudeRationale || 'None'}
+- Results Summary: ${experiment.results || 'None recorded'}
+- Key Learnings: ${experiment.keyLearnings || 'None recorded'}
+- High Learning Value: ${experiment.highLearningValue ? 'Yes' : 'No'}
 ` : ''}
 
 When the user asks questions, they're likely asking about THIS specific experiment. Use this context to give relevant answers.
