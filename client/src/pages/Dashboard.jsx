@@ -43,7 +43,13 @@ export default function Dashboard() {
   }, [setPageContext, clearPageContext]);
 
   useEffect(() => {
-    fetch('/api/dashboard')
+    fetch('/api/dashboard', {
+      cache: 'no-store',
+      headers: {
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache'
+      }
+    })
       .then(res => res.json())
       .then(data => {
         setData(data);
