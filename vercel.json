@@ -4,6 +4,16 @@
   "outputDirectory": "client/dist",
   "devCommand": "cd client && npm run dev",
   "framework": null,
+  "headers": [
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store, no-cache, must-revalidate, proxy-revalidate" },
+        { "key": "Pragma", "value": "no-cache" },
+        { "key": "Expires", "value": "0" }
+      ]
+    }
+  ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "https://shiny-backend-zia4.onrender.com/api/$1" },
     { "source": "/auth/(.*)", "destination": "https://shiny-backend-zia4.onrender.com/auth/$1" },
