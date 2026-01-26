@@ -1133,22 +1133,24 @@ export default function ExperimentDetail() {
                           {task.status === 'completed' && '✓'}
                         </span>
                       )}
-                      <span className={`flex-1 ${task.status === 'completed' ? 'line-through text-gray-400' : 'text-gray-700'}`}>
+                      <span className={`flex-1 min-w-0 ${task.status === 'completed' ? 'line-through text-gray-400' : 'text-gray-700'}`}>
                         {task.description}
                       </span>
-                      <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded">
-                        {taskTypeLabels[task.taskType]}
-                      </span>
-                      {task.status === 'pending_review' && (
-                        <span className="text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded font-medium">
-                          ⏳ Needs Review
+                      <div className="flex items-center gap-2 flex-shrink-0 ml-4">
+                        <span className="text-xs text-gray-500 bg-white px-2 py-1 rounded whitespace-nowrap">
+                          {taskTypeLabels[task.taskType]}
                         </span>
-                      )}
-                      {task.owner && (
-                        <span className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded">
-                          {task.owner.name}
-                        </span>
-                      )}
+                        {task.status === 'pending_review' && (
+                          <span className="text-xs text-amber-700 bg-amber-100 px-2 py-1 rounded font-medium whitespace-nowrap">
+                            ⏳ Needs Review
+                          </span>
+                        )}
+                        {task.owner && (
+                          <span className="text-xs text-blue-600 bg-blue-50 px-2 py-1 rounded whitespace-nowrap">
+                            {task.owner.name}
+                          </span>
+                        )}
+                      </div>
                       {/* Run button for agent/draft_for_review tasks in pending status */}
                       {experiment.status === 'active' && (task.taskType === 'agent' || task.taskType === 'draft_for_review') && task.status === 'pending' && (
                         <button
