@@ -275,7 +275,16 @@ export default function Report() {
         fontFace: 'Arial',
       });
 
-      // Slide 2: Hypothesis & Approach
+      // Helper function to estimate text height (rough calculation)
+      const estimateTextHeight = (text, fontSize, lineSpacing, width) => {
+        // Approximate characters per line based on width and font size
+        const charsPerLine = Math.floor((width * 72) / (fontSize * 0.6));
+        const lines = Math.ceil(text.length / charsPerLine);
+        const lineHeightInches = (lineSpacing || fontSize * 1.2) / 72;
+        return lines * lineHeightInches;
+      };
+
+      // Slide 2: Hypothesis (on its own slide to prevent overflow)
       const slide2 = pptx.addSlide();
       slide2.background = { color: bgLight };
 
@@ -288,49 +297,76 @@ export default function Report() {
         fontFace: 'Georgia',
       });
 
+      // Adjust font size based on hypothesis length
+      const hypothesisLength = experiment.hypothesis.length;
+      let hypothesisFontSize = 28;
+      let hypothesisLineSpacing = 36;
+      if (hypothesisLength > 400) {
+        hypothesisFontSize = 18;
+        hypothesisLineSpacing = 26;
+      } else if (hypothesisLength > 250) {
+        hypothesisFontSize = 22;
+        hypothesisLineSpacing = 30;
+      }
+
       slide2.addText(experiment.hypothesis, {
         x: 0.75,
         y: 1.1,
         w: 8.5,
-        fontSize: 28,
+        h: 4.0, // Constrain height to prevent overflow
+        fontSize: hypothesisFontSize,
         color: textBlack,
         fontFace: 'Georgia',
-        lineSpacing: 36,
+        lineSpacing: hypothesisLineSpacing,
         valign: 'top',
+        shrinkText: true, // Allow text to shrink if needed
       });
 
+      // Slide 3: Approach (separate slide if approach exists)
       if (experiment.approach) {
-        slide2.addText('Our approach:', {
+        const slide3Approach = pptx.addSlide();
+        slide3Approach.background = { color: bgLight };
+
+        slide3Approach.addText('Our Approach', {
           x: 0.75,
-          y: 3.0,
+          y: 0.6,
           w: '90%',
-          fontSize: 14,
-          bold: true,
-          color: textBlack,
-          fontFace: 'Arial',
+          fontSize: 16,
+          color: accentRed,
+          fontFace: 'Georgia',
         });
 
-        const approachText = experiment.approach.length > 400
-          ? experiment.approach.substring(0, 400) + '...'
-          : experiment.approach;
+        // Adjust font size based on approach length
+        const approachLength = experiment.approach.length;
+        let approachFontSize = 18;
+        let approachLineSpacing = 26;
+        if (approachLength > 600) {
+          approachFontSize = 14;
+          approachLineSpacing = 22;
+        } else if (approachLength > 400) {
+          approachFontSize = 16;
+          approachLineSpacing = 24;
+        }
 
-        slide2.addText(approachText, {
+        slide3Approach.addText(experiment.approach, {
           x: 0.75,
-          y: 3.4,
+          y: 1.1,
           w: 8.5,
-          fontSize: 14,
+          h: 4.2, // Constrain height
+          fontSize: approachFontSize,
           color: textBlack,
           fontFace: 'Arial',
-          lineSpacing: 22,
+          lineSpacing: approachLineSpacing,
           valign: 'top',
+          shrinkText: true,
         });
       }
 
-      // Slide 3: Results & KPIs
-      const slide3 = pptx.addSlide();
-      slide3.background = { color: bgLight };
+      // Results Slide: Success Score
+      const slideResults = pptx.addSlide();
+      slideResults.background = { color: bgLight };
 
-      slide3.addText('The Results', {
+      slideResults.addText('The Results', {
         x: 0.75,
         y: 0.6,
         w: '90%',
@@ -339,79 +375,160 @@ export default function Report() {
         fontFace: 'Georgia',
       });
 
-      slide3.addText(`${successScore}% Success Score`, {
+      slideResults.addText(`${successScore.toFixed(0)}%`, {
         x: 0.75,
-        y: 1.1,
+        y: 1.5,
         w: 8.5,
-        fontSize: 36,
+        fontSize: 72,
+        color: accentRed,
+        fontFace: 'Georgia',
+        bold: true,
+      });
+
+      slideResults.addText('Success Score', {
+        x: 0.75,
+        y: 2.8,
+        w: 8.5,
+        fontSize: 24,
         color: textBlack,
         fontFace: 'Georgia',
       });
 
-      if (experiment.kpis && experiment.kpis.length > 0) {
-        slide3.addText('KPI Performance:', {
-          x: 0.75,
-          y: 2.0,
-          w: '90%',
-          fontSize: 14,
-          bold: true,
-          color: textBlack,
-          fontFace: 'Arial',
-        });
-
-        // Build KPI bullet points
-        let kpiText = '';
-        experiment.kpis.forEach((kpi) => {
-          const achievement = parseFloat(kpi.achievedPercentage) || 0;
-          const status = achievement >= 80 ? '✓' : achievement >= 50 ? '~' : '✗';
-          kpiText += `• ${kpi.name}: ${kpi.actualValue || '—'} vs ${kpi.targetValue} target (${achievement}% ${status})\n`;
-        });
-
-        slide3.addText(kpiText.trim(), {
-          x: 0.75,
-          y: 2.4,
-          w: 8.5,
-          fontSize: 14,
-          color: textBlack,
-          fontFace: 'Arial',
-          lineSpacing: 24,
-          valign: 'top',
-        });
-      }
-
+      // Add brief summary if results exist
       if (experiment.results) {
-        const yPos = experiment.kpis && experiment.kpis.length > 0 ? 4.0 : 2.0;
-        slide3.addText('What happened:', {
-          x: 0.75,
-          y: yPos,
-          w: '90%',
-          fontSize: 14,
-          bold: true,
-          color: textBlack,
-          fontFace: 'Arial',
-        });
-
-        const resultsText = experiment.results.length > 350
-          ? experiment.results.substring(0, 350) + '...'
+        const briefResults = experiment.results.length > 150
+          ? experiment.results.substring(0, 150) + '...'
           : experiment.results;
-
-        slide3.addText(resultsText, {
+        slideResults.addText(briefResults, {
           x: 0.75,
-          y: yPos + 0.4,
+          y: 3.6,
           w: 8.5,
+          h: 1.5,
           fontSize: 14,
-          color: textBlack,
+          color: textGray,
           fontFace: 'Arial',
-          lineSpacing: 22,
           valign: 'top',
         });
       }
 
-      // Slide 4: Key Learnings
-      const slide4 = pptx.addSlide();
-      slide4.background = { color: bgLight };
+      // KPIs Slide (separate slide if KPIs exist)
+      if (experiment.kpis && experiment.kpis.length > 0) {
+        const slideKpis = pptx.addSlide();
+        slideKpis.background = { color: bgLight };
 
-      slide4.addText('Key Learnings', {
+        slideKpis.addText('KPI Performance', {
+          x: 0.75,
+          y: 0.6,
+          w: '90%',
+          fontSize: 16,
+          color: accentRed,
+          fontFace: 'Georgia',
+        });
+
+        // Separate primary and secondary KPIs
+        const primaryKpis = experiment.kpis.filter(k => k.isPrimary);
+        const secondaryKpis = experiment.kpis.filter(k => !k.isPrimary);
+
+        let currentY = 1.1;
+
+        // Primary KPIs
+        if (primaryKpis.length > 0) {
+          slideKpis.addText('Primary KPIs (used in success score):', {
+            x: 0.75,
+            y: currentY,
+            w: '90%',
+            fontSize: 12,
+            bold: true,
+            color: textBlack,
+            fontFace: 'Arial',
+          });
+          currentY += 0.4;
+
+          primaryKpis.forEach((kpi) => {
+            const achievement = parseFloat(kpi.achievedPercentage) || 0;
+            const statusIcon = achievement >= 80 ? '✓' : achievement >= 50 ? '~' : '✗';
+            const statusColor = achievement >= 80 ? '22C55E' : achievement >= 50 ? 'F59E0B' : 'EF4444';
+
+            slideKpis.addText(`${kpi.name}`, {
+              x: 0.75,
+              y: currentY,
+              w: 5,
+              fontSize: 14,
+              color: textBlack,
+              fontFace: 'Arial',
+            });
+            slideKpis.addText(`${kpi.actualValue || '—'} / ${kpi.targetValue}`, {
+              x: 5.75,
+              y: currentY,
+              w: 2,
+              fontSize: 14,
+              color: textGray,
+              fontFace: 'Arial',
+            });
+            slideKpis.addText(`${achievement.toFixed(0)}% ${statusIcon}`, {
+              x: 7.75,
+              y: currentY,
+              w: 1.5,
+              fontSize: 14,
+              color: statusColor,
+              fontFace: 'Arial',
+              bold: true,
+            });
+            currentY += 0.4;
+          });
+          currentY += 0.2;
+        }
+
+        // Secondary KPIs
+        if (secondaryKpis.length > 0) {
+          slideKpis.addText('Secondary KPIs (for context):', {
+            x: 0.75,
+            y: currentY,
+            w: '90%',
+            fontSize: 12,
+            bold: true,
+            color: textGray,
+            fontFace: 'Arial',
+          });
+          currentY += 0.4;
+
+          secondaryKpis.forEach((kpi) => {
+            const achievement = parseFloat(kpi.achievedPercentage) || 0;
+
+            slideKpis.addText(`${kpi.name}`, {
+              x: 0.75,
+              y: currentY,
+              w: 5,
+              fontSize: 12,
+              color: textGray,
+              fontFace: 'Arial',
+            });
+            slideKpis.addText(`${kpi.actualValue || '—'} / ${kpi.targetValue}`, {
+              x: 5.75,
+              y: currentY,
+              w: 2,
+              fontSize: 12,
+              color: textGray,
+              fontFace: 'Arial',
+            });
+            slideKpis.addText(`${achievement.toFixed(0)}%`, {
+              x: 7.75,
+              y: currentY,
+              w: 1.5,
+              fontSize: 12,
+              color: textGray,
+              fontFace: 'Arial',
+            });
+            currentY += 0.35;
+          });
+        }
+      }
+
+      // Key Learnings Slide
+      const slideLearnings = pptx.addSlide();
+      slideLearnings.background = { color: bgLight };
+
+      slideLearnings.addText('Key Learnings', {
         x: 0.75,
         y: 0.6,
         w: '90%',
@@ -421,7 +538,7 @@ export default function Report() {
       });
 
       if (experiment.highLearningValue) {
-        slide4.addText('High Learning Value Experiment', {
+        slideLearnings.addText('⭐ High Learning Value Experiment', {
           x: 0.75,
           y: 1.1,
           w: 8.5,
@@ -435,16 +552,30 @@ export default function Report() {
       const learningsYPos = experiment.highLearningValue ? 1.5 : 1.1;
       const learningsText = experiment.keyLearnings || 'No key learnings recorded.';
 
-      slide4.addText(learningsText, {
+      // Adjust font size based on learnings length
+      const learningsLength = learningsText.length;
+      let learningsFontSize = 24;
+      let learningsLineSpacing = 32;
+      if (learningsLength > 400) {
+        learningsFontSize = 16;
+        learningsLineSpacing = 24;
+      } else if (learningsLength > 250) {
+        learningsFontSize = 18;
+        learningsLineSpacing = 26;
+      }
+
+      slideLearnings.addText(learningsText, {
         x: 0.75,
         y: learningsYPos,
         w: 8.5,
-        fontSize: experiment.keyLearnings ? 24 : 18,
+        h: 3.8, // Constrain height
+        fontSize: experiment.keyLearnings ? learningsFontSize : 18,
         color: experiment.keyLearnings ? textBlack : textGray,
         fontFace: 'Georgia',
         italic: !experiment.keyLearnings,
-        lineSpacing: 32,
+        lineSpacing: learningsLineSpacing,
         valign: 'top',
+        shrinkText: true,
       });
 
       // Slide 5: What's Next
