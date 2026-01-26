@@ -50,6 +50,9 @@ const app = express();
 const PORT = 3001;
 const prisma = new PrismaClient();
 
+// Trust proxy - required for secure cookies behind Vercel/Render proxy
+app.set('trust proxy', 1);
+
 // CORS configuration - allow credentials for session cookies
 app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:5173',
